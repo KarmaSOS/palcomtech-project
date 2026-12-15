@@ -4,21 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AMAU | Feed</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    @include('partials.head')
     <script src="https://unpkg.com/lucide@latest"></script>
     <style>
-        body { font-family: 'Inter', sans-serif; background: #fdfcfb; }
-        .glass-nav {
-            background: rgba(253, 252, 251, 0.8);
-            backdrop-filter: blur(12px);
-            border-bottom: 1px solid rgba(231, 229, 228, 0.5);
-        }
-        .feed-card {
-            background: white;
-            border: 1px solid rgba(231, 229, 228, 0.6);
-            box-shadow: 0 4px 20px -2px rgba(28, 25, 23, 0.03);
-        }
 
         /* Heart Animation */
         .heart-pop { animation: heart-pop 0.4s cubic-bezier(0.17, 0.89, 0.32, 1.49); }
@@ -44,10 +32,9 @@
             </a>
             <a href="/commission/inbox" class="relative inline-flex items-center gap-2 rounded-xl bg-stone-100/50 px-4 py-2 text-xs font-bold text-stone-600 hover:bg-stone-100 transition">
                 <i data-lucide="inbox" class="w-4 h-4"></i> Inbox
-                @if(!empty($rejectedRequestsCount) && $rejectedRequestsCount > 0)
-                    <span class="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white shadow-sm">{{ $rejectedRequestsCount }}</span>
-                @endif
+                @include('partials.inbox-badge')
             </a>
+            @include('partials.theme-toggle')
             <form method="POST" action="{{ route('logout') }}" class="inline">
                 @csrf
                 <button type="submit" class="p-2 rounded-xl text-stone-400 hover:text-red-500 transition-colors">
@@ -58,8 +45,26 @@
     </div>
 </nav>
 <main class="max-w-xl mx-auto mt-8 px-4 pb-12">
+    @if(session('post_ok'))
+        <div id="post-ok" class="mb-6 flex items-center gap-3 rounded-2xl border border-emerald-100 bg-emerald-50 p-4 text-xs font-bold text-emerald-600 animate-in">
+            <i data-lucide="shield-check" class="w-4 h-4 shrink-0"></i>
+            <span>Posted!@if(!is_null(session('post_ok')['percent'] ?? null)) AI check passed &middot; highest score {{ session('post_ok')['percent'] }}%.@endif</span>
+        </div>
+    @endif
+    @if(session('ai_error'))
+        <div class="mb-6 flex items-start gap-3 rounded-2xl border border-amber-100 bg-amber-50 p-4 text-xs font-bold text-amber-600 animate-in">
+            <i data-lucide="wifi-off" class="w-4 h-4 shrink-0 mt-0.5"></i>
+            <div>
+                <p>{{ session('ai_error')['message'] }}</p>
+                @if(!empty(session('ai_error')['detail']))
+                    <p class="mt-2 font-mono text-[10px] font-medium opacity-80 break-words">{{ session('ai_error')['detail'] }}</p>
+                @endif
+            </div>
+        </div>
+    @endif
+
     <div class="feed-card rounded-[2.5rem] p-6 mb-10">
-        <form action="{{ route('posts.store') }}" method="POST" enctype="multipart/form-data">
+        <form id="post-form" action="{{ route('posts.store') }}" method="POST" enctype="multipart/form-data">
             @csrf
             <div class="flex gap-4">
                 @if(auth()->user() && auth()->user()->profile_picture)
@@ -69,7 +74,7 @@
                         {{ strtoupper(substr(auth()->user()->name ?? 'U', 0, 1)) }}
                     </div>
                 @endif
-                <textarea name="caption" rows="2" placeholder="Share something amazing..." class="w-full text-base border-none focus:ring-0 resize-none placeholder-stone-300 bg-transparent mt-2 font-medium"></textarea>
+                <textarea name="caption" rows="2" placeholder="Share something amazing..." class="w-full text-base border-none focus:ring-0 resize-none placeholder-stone-300 bg-transparent mt-2 font-medium">{{ old('caption') }}</textarea>
             </div>
             <div id="preview" class="grid grid-cols-2 gap-2 mt-4"></div>
             <div class="mt-4 pt-4 border-t border-stone-50 flex items-center justify-between">
@@ -78,8 +83,12 @@
                     <span class="text-xs font-bold uppercase tracking-wider">Media</span>
                     <input type="file" name="images[]" id="imageInput" multiple accept="image/*" class="hidden">
                 </label>
-                <button type="submit" class="bg-stone-900 hover:bg-black text-white px-8 py-2.5 rounded-2xl text-xs font-black uppercase tracking-widest shadow-lg shadow-stone-200 transition transform hover:-translate-y-0.5">Post</button>
+                <button id="post-submit" type="submit" class="inline-flex items-center gap-2 bg-stone-900 hover:bg-black text-white px-8 py-2.5 rounded-2xl text-xs font-black uppercase tracking-widest shadow-lg shadow-stone-200 transition transform hover:-translate-y-0.5 disabled:opacity-70 disabled:cursor-wait disabled:hover:translate-y-0"><span id="post-submit-label">Post</span></button>
             </div>
+            <p id="ai-checking" class="hidden mt-4 items-center gap-2 text-[10px] font-black uppercase tracking-widest text-stone-400">
+                <span class="inline-block h-3 w-3 animate-spin rounded-full border-2 border-stone-300 border-t-orange-400"></span>
+                Checking your images for AI generation&hellip;
+            </p>
         </form>
     </div>
     <div class="space-y-12">
@@ -151,8 +160,8 @@
     </div>
 </main>
 <div id="delete-confirm-modal" class="hidden fixed inset-0 z-[200] flex items-center justify-center p-6">
-    <div class="absolute inset-0 bg-stone-950/50 backdrop-blur-sm"></div>
-    <div class="relative w-full max-w-sm rounded-[2rem] bg-white border border-stone-200 shadow-2xl overflow-hidden">
+    <div class="absolute inset-0 bg-black/50 backdrop-blur-sm"></div>
+    <div class="relative w-full max-w-sm rounded-[2rem] bg-surface border border-stone-200 shadow-2xl overflow-hidden">
         <div class="px-8 py-6 border-b border-stone-100">
             <h2 class="text-xl font-black text-stone-900">Delete Post</h2>
             <p class="mt-2 text-sm text-stone-500">Are you sure you want to delete this post?</p>
@@ -160,7 +169,7 @@
         <div class="p-8 space-y-5">
             <p id="delete-confirm-caption" class="text-sm text-stone-600"></p>
             <div class="flex gap-3">
-                <button type="button" onclick="closeDeleteConfirm()" class="flex-1 rounded-2xl border border-stone-200 bg-white px-4 py-3 text-sm font-bold text-stone-600 hover:bg-stone-50 transition">Cancel</button>
+                <button type="button" onclick="closeDeleteConfirm()" class="flex-1 rounded-2xl border border-stone-200 bg-surface px-4 py-3 text-sm font-bold text-stone-600 hover:bg-stone-50 transition">Cancel</button>
                 <button type="button" onclick="confirmDeletePost()" class="flex-1 rounded-2xl bg-rose-600 px-4 py-3 text-sm font-bold text-white hover:bg-rose-700 transition">Delete</button>
             </div>
         </div>
@@ -170,18 +179,18 @@
     @csrf
     @method('DELETE')
 </form>
-<div id="share-menu" class="hidden fixed inset-0 bg-stone-900/40 backdrop-blur-sm flex items-center justify-center z-[100] p-6">
-    <div class="bg-white rounded-[2.5rem] shadow-2xl p-8 w-full max-w-sm space-y-6 animate-in zoom-in-95">
+<div id="share-menu" class="hidden fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-[100] p-6">
+    <div class="bg-surface rounded-[2.5rem] shadow-2xl p-8 w-full max-w-sm space-y-6 animate-in zoom-in-95">
         <h3 class="font-black text-stone-900 text-xl text-center tracking-tight">Share Post</h3>
         <div class="space-y-2">
             <button id="copy-link" class="w-full text-left p-4 rounded-2xl hover:bg-stone-50 flex items-center gap-4 transition-all group">
-                <div class="p-2 bg-stone-100 rounded-lg group-hover:bg-white transition-colors">
+                <div class="p-2 bg-stone-100 rounded-lg group-hover:bg-surface transition-colors">
                     <i data-lucide="link-2" class="w-5 h-5 text-stone-500"></i>
                 </div>
                 <span class="text-sm font-bold text-stone-600">Copy Link</span>
             </button>
             <a id="whatsapp-share" target="_blank" class="block p-4 rounded-2xl hover:bg-green-50 flex items-center gap-4 transition-all group">
-                <div class="p-2 bg-green-100 rounded-lg group-hover:bg-white transition-colors">
+                <div class="p-2 bg-green-100 rounded-lg group-hover:bg-surface transition-colors">
                     <i data-lucide="send" class="w-5 h-5 text-green-600"></i>
                 </div>
                 <span class="text-sm font-bold text-stone-600">Share to WhatsApp</span>
@@ -190,6 +199,39 @@
         <button id="close-share" class="w-full text-xs font-black uppercase tracking-widest text-stone-300 hover:text-stone-900 transition-colors pt-2">Cancel</button>
     </div>
 </div>
+@if(session('ai_rejected'))
+    @php $ai = session('ai_rejected'); @endphp
+    <div id="ai-modal" class="fixed inset-0 z-[120] flex items-center justify-center p-4" role="alertdialog" aria-modal="true" aria-labelledby="ai-modal-title">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeAiModal()"></div>
+        <div class="relative w-full max-w-md rounded-[2.5rem] bg-surface p-8 shadow-2xl modal-pop">
+            <div class="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-50 text-rose-500">
+                <i data-lucide="shield-alert" class="w-7 h-7"></i>
+            </div>
+            <h2 id="ai-modal-title" class="text-center text-2xl font-black tracking-tight text-stone-900">You can&rsquo;t upload AI images</h2>
+            <p class="mt-2 text-center text-sm font-medium leading-relaxed text-stone-500">
+                AMAU is a home for human-made art. Your post was <strong class="text-stone-800">not published</strong> because {{ count($ai['images']) === 1 ? 'this image looks' : 'these images look' }} AI-generated:
+            </p>
+            <ul class="mt-6 space-y-3">
+                @foreach($ai['images'] as $img)
+                    <li class="rounded-2xl border border-rose-100 bg-rose-50/60 p-4">
+                        <div class="flex items-center justify-between gap-3">
+                            <p class="min-w-0 truncate text-xs font-bold text-stone-700">Image {{ $img['position'] }} &middot; {{ $img['name'] }}</p>
+                            <p class="shrink-0 text-sm font-black text-rose-500">{{ $img['percent'] }}%</p>
+                        </div>
+                        <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-rose-100">
+                            <div class="h-full rounded-full bg-rose-500" style="width: {{ (int) $img['percent'] }}%"></div>
+                        </div>
+                        <p class="mt-1.5 text-[10px] font-black uppercase tracking-widest text-rose-400">likelihood of AI generation</p>
+                    </li>
+                @endforeach
+            </ul>
+            <p class="mt-5 text-center text-[11px] font-medium leading-relaxed text-stone-400">
+                Images scoring {{ $ai['threshold'] }}% or higher are blocked. Detection is an estimate, not proof &mdash; if you made this yourself, try uploading your original file.
+            </p>
+            <button type="button" onclick="closeAiModal()" class="mt-6 w-full rounded-2xl bg-stone-900 px-5 py-3.5 text-xs font-black uppercase tracking-widest text-white transition hover:bg-black">Got it</button>
+        </div>
+    </div>
+@endif
 <script>
     // AJAX Like Logic
     document.querySelectorAll('.like-button').forEach(button => {
@@ -238,7 +280,7 @@
         copyLinkBtn.innerHTML = '<div class="p-2 bg-green-100 rounded-lg"><i data-lucide="check" class="w-5 h-5 text-green-600"></i></div><span class="text-sm font-bold text-stone-600">Copied!</span>';
         lucide.createIcons();
         setTimeout(() => {
-            copyLinkBtn.innerHTML = '<div class="p-2 bg-stone-100 rounded-lg group-hover:bg-white transition-colors"><i data-lucide="link-2" class="w-5 h-5 text-stone-500"></i></div><span class="text-sm font-bold text-stone-600">Copy Link</span>';
+            copyLinkBtn.innerHTML = '<div class="p-2 bg-stone-100 rounded-lg group-hover:bg-surface transition-colors"><i data-lucide="link-2" class="w-5 h-5 text-stone-500"></i></div><span class="text-sm font-bold text-stone-600">Copy Link</span>';
             lucide.createIcons();
         }, 1500);
     });
@@ -299,6 +341,34 @@
         icon.setAttribute('fill', '#f43f5e');
         icon.style.color = '#f43f5e';
     });
+    // ---- Post button: show that the AI check is running ----
+    (function () {
+        const form = document.getElementById('post-form');
+        if (!form) return;
+        const btn = document.getElementById('post-submit');
+        const label = document.getElementById('post-submit-label');
+        const note = document.getElementById('ai-checking');
+        function resetPostButton() {
+            btn.disabled = false;
+            label.textContent = 'Post';
+            note.classList.add('hidden'); note.classList.remove('flex');
+        }
+        form.addEventListener('submit', function () {
+            const input = document.getElementById('imageInput');
+            if (!input.files || input.files.length === 0) return; // server validation will explain
+            btn.disabled = true;
+            label.textContent = 'Checking\u2026';
+            note.classList.remove('hidden'); note.classList.add('flex');
+        });
+        // Coming back with the browser's Back button must not leave the button stuck
+        window.addEventListener('pageshow', resetPostButton);
+    })();
+    // ---- "No AI images" pop-up ----
+    function closeAiModal() {
+        const m = document.getElementById('ai-modal');
+        if (m) m.remove();
+    }
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeAiModal(); });
 </script>
 </body>
 </html>

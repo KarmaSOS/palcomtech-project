@@ -47,6 +47,7 @@ class AuthController extends Controller
     {
         $validated = $request->validate([
             'username' => 'required|string|max:255|unique:users,username',
+            'email' => 'required|string|email|max:255|unique:users,email',
             'password' => 'required|string|min:6|confirmed',
         ]);
         if (strtolower($validated['username']) === 'admin') {
@@ -57,6 +58,7 @@ class AuthController extends Controller
         $user = User::create([
             'name' => $validated['username'],
             'username' => $validated['username'],
+            'email' => strtolower($validated['email']),
             'password' => Hash::make($validated['password']),
         ]);
         Auth::login($user);

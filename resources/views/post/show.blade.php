@@ -4,23 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>View Post | AMAU</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    @include('partials.head')
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="//unpkg.com/alpinejs" defer></script>
     <style>
-        body {
-            font-family: 'Inter', sans-serif;
-            background: #fdfcfb;
-        }
-        .main-card {
-            background: white;
-            border: 1px solid rgba(231, 229, 228, 0.6);
-            box-shadow: 0 25px 50px -12px rgba(28, 25, 23, 0.1);
-        }
         .custom-scrollbar::-webkit-scrollbar { width: 5px; }
         .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: #e7e5e4; border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 10px; }
 
         /* Heart Animation */
         .heart-pop { animation: heart-pop 0.4s cubic-bezier(0.17, 0.89, 0.32, 1.49); }
@@ -33,12 +23,13 @@
     </style>
 </head>
 <body class="antialiased text-stone-800">
+@include('partials.theme-toggle', ['floating' => 'top-6 left-20'])
 <div class="min-h-screen flex items-center justify-center p-4 md:p-8">
-    <a href="javascript:history.back()" class="fixed top-6 left-6 z-50 bg-white/90 backdrop-blur-md p-3 rounded-2xl shadow-sm border border-stone-100 hover:bg-stone-50 transition-all group">
+    <a href="javascript:history.back()" class="fixed top-6 left-6 z-50 bg-surface/90 backdrop-blur-md p-3 rounded-2xl shadow-sm border border-stone-100 hover:bg-stone-50 transition-all group">
         <i data-lucide="arrow-left" class="w-5 h-5 text-stone-600 group-hover:-translate-x-1 transition-transform"></i>
     </a>
     <div class="max-w-6xl w-full main-card rounded-[3rem] overflow-hidden flex flex-col md:flex-row min-h-[85vh] max-h-[95vh]">
-        <div class="w-full md:w-2/3 bg-stone-900 flex items-center justify-center relative group overflow-hidden">
+        <div class="w-full md:w-2/3 bg-black flex items-center justify-center relative group overflow-hidden">
             <div x-data="{ active: 0, total: {{ $post->images->count() }} }" class="w-full h-full flex items-center justify-center">
 
                 @foreach($post->images as $index => $image)
@@ -62,14 +53,14 @@
                     <div class="absolute bottom-8 flex gap-2.5">
                         @foreach($post->images as $index => $image)
                             <div @click="active = {{ $index }}"
-                                 :class="active === {{ $index }} ? 'bg-white w-8' : 'bg-white/30 w-2.5 hover:bg-white/50'"
+                                 :class="active === {{ $index }} ? 'bg-surface w-8' : 'bg-surface/30 w-2.5 hover:bg-surface/50'"
                                  class="h-2 rounded-full cursor-pointer transition-all duration-300"></div>
                         @endforeach
                     </div>
                 @endif
             </div>
         </div>
-        <div class="w-full md:w-1/3 flex flex-col bg-white">
+        <div class="w-full md:w-1/3 flex flex-col bg-surface">
 
             <div class="p-6 border-b border-stone-50 flex items-center justify-between">
                 <div class="flex items-center gap-3">
@@ -139,7 +130,7 @@
                     </button>
                     @endif
                 </div>
-                <div class="flex gap-2 p-1.5 bg-white rounded-2xl border border-stone-100 shadow-sm">
+                <div class="flex gap-2 p-1.5 bg-surface rounded-2xl border border-stone-100 shadow-sm">
                     <input type="text" placeholder="Write a comment..."
                         class="comment-input w-full border-none px-3 py-1.5 text-sm focus:ring-0 placeholder-stone-300"
                         data-post-id="{{ $post->id }}">
@@ -157,8 +148,8 @@
     <input type="hidden" name="return_url" value="{{ url('/') }}">
 </form>
 <div id="show-delete-confirm-modal" class="hidden fixed inset-0 z-[200] flex items-center justify-center p-6">
-    <div class="absolute inset-0 bg-stone-950/50 backdrop-blur-sm"></div>
-    <div class="relative w-full max-w-sm rounded-[2rem] bg-white border border-stone-200 shadow-2xl overflow-hidden">
+    <div class="absolute inset-0 bg-black/50 backdrop-blur-sm"></div>
+    <div class="relative w-full max-w-sm rounded-[2rem] bg-surface border border-stone-200 shadow-2xl overflow-hidden">
         <div class="px-8 py-6 border-b border-stone-100">
             <h2 class="text-xl font-black text-stone-900">Delete Post</h2>
             <p class="mt-2 text-sm text-stone-500">Are you sure you want to delete this post?</p>
@@ -169,25 +160,25 @@
                 <p class="mt-2 text-sm text-stone-500">{{ $post->caption ?? 'Untitled Piece' }}</p>
             </div>
             <div class="flex gap-3">
-                <button type="button" onclick="closeShowDeleteConfirm()" class="flex-1 rounded-2xl border border-stone-200 bg-white px-4 py-3 text-sm font-bold text-stone-600 hover:bg-stone-50 transition">Cancel</button>
+                <button type="button" onclick="closeShowDeleteConfirm()" class="flex-1 rounded-2xl border border-stone-200 bg-surface px-4 py-3 text-sm font-bold text-stone-600 hover:bg-stone-50 transition">Cancel</button>
                 <button type="button" onclick="confirmShowDelete()" class="flex-1 rounded-2xl bg-rose-600 px-4 py-3 text-sm font-bold text-white hover:bg-rose-700 transition">Delete</button>
             </div>
         </div>
     </div>
 </div>
 @endif
-<div id="share-menu" class="hidden fixed inset-0 bg-stone-900/40 backdrop-blur-sm flex items-center justify-center z-[100] p-6">
-    <div class="bg-white rounded-[2.5rem] shadow-2xl p-8 w-full max-w-sm space-y-6">
+<div id="share-menu" class="hidden fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-[100] p-6">
+    <div class="bg-surface rounded-[2.5rem] shadow-2xl p-8 w-full max-w-sm space-y-6">
         <h3 class="font-black text-stone-900 text-xl text-center tracking-tight">Share Post</h3>
         <div class="space-y-2">
             <button id="copy-link" class="w-full text-left p-4 rounded-2xl hover:bg-stone-50 flex items-center gap-4 transition-all group">
-                <div class="p-2 bg-stone-100 rounded-lg group-hover:bg-white transition-colors">
+                <div class="p-2 bg-stone-100 rounded-lg group-hover:bg-surface transition-colors">
                     <i data-lucide="link-2" class="w-5 h-5 text-stone-500"></i>
                 </div>
                 <span class="text-sm font-bold text-stone-600">Copy Link</span>
             </button>
             <a id="whatsapp-share" target="_blank" class="block p-4 rounded-2xl hover:bg-green-50 flex items-center gap-4 transition-all group">
-                <div class="p-2 bg-green-100 rounded-lg group-hover:bg-white transition-colors">
+                <div class="p-2 bg-green-100 rounded-lg group-hover:bg-surface transition-colors">
                     <i data-lucide="send" class="w-5 h-5 text-green-600"></i>
                 </div>
                 <span class="text-sm font-bold text-stone-600">WhatsApp</span>

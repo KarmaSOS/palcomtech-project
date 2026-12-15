@@ -4,25 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Edit Profile | AMAU</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    @include('partials.head')
     <script src="https://unpkg.com/lucide@latest"></script>
-    <style>
-        body {
-            font-family: 'Inter', sans-serif;
-            background: #fdfcfb;
-        }
-        .glass-nav {
-            background: rgba(253, 252, 251, 0.8);
-            backdrop-filter: blur(12px);
-            border-bottom: 1px solid rgba(231, 229, 228, 0.5);
-        }
-        .settings-card {
-            background: white;
-            border: 1px solid rgba(231, 229, 228, 0.6);
-            box-shadow: 0 4px 20px -2px rgba(28, 25, 23, 0.03);
-        }
-    </style>
+    
 </head>
 <body class="antialiased text-stone-800">
     <nav class="sticky top-0 z-50 glass-nav p-4">
@@ -34,7 +18,8 @@
                 <a href="{{ route('profile.show', $user->id) }}" class="inline-flex items-center gap-2 rounded-xl bg-stone-100/50 px-4 py-2 text-xs font-bold text-stone-600 hover:bg-stone-100 transition">
                     <i data-lucide="arrow-left" class="w-4 h-4"></i> Back to Profile
                 </a>
-            </div>
+            @include('partials.theme-toggle')
+</div>
         </div>
     </nav>
     <main class="max-w-[900px] mx-auto px-6 lg:px-12 mt-12 mb-20">
@@ -68,7 +53,7 @@
                         <div class="space-y-2">
                             <label for="name" class="ml-1 text-[10px] font-black uppercase tracking-widest text-stone-400">Display Name</label>
                             <input id="name" name="name" value="{{ old('name', $user->name) }}" required
-                                class="w-full rounded-2xl border border-stone-100 bg-stone-50/50 px-5 py-4 text-sm font-medium text-stone-900 outline-none focus:bg-white focus:border-stone-900 focus:ring-4 focus:ring-stone-900/5 transition-all">
+                                class="w-full rounded-2xl border border-stone-100 bg-stone-50/50 px-5 py-4 text-sm font-medium text-stone-900 outline-none focus:bg-surface focus:border-stone-900 focus:ring-4 focus:ring-stone-900/5 transition-all">
                             @error('name')<p class="mt-2 text-xs font-bold text-rose-500">{{ $message }}</p>@enderror
                         </div>
                         <div class="space-y-2">
@@ -76,21 +61,28 @@
                             <div class="relative">
                                 <span class="absolute left-5 top-1/2 -translate-y-1/2 text-stone-300 font-bold text-sm">@</span>
                                 <input id="username" name="username" value="{{ old('username', $user->username) }}"
-                                    class="w-full rounded-2xl border border-stone-100 bg-stone-50/50 pl-10 pr-5 py-4 text-sm font-medium text-stone-900 outline-none focus:bg-white focus:border-stone-900 focus:ring-4 focus:ring-stone-900/5 transition-all"
+                                    class="w-full rounded-2xl border border-stone-100 bg-stone-50/50 pl-10 pr-5 py-4 text-sm font-medium text-stone-900 outline-none focus:bg-surface focus:border-stone-900 focus:ring-4 focus:ring-stone-900/5 transition-all"
                                     placeholder="username">
                             </div>
                             @error('username')<p class="mt-2 text-xs font-bold text-rose-500">{{ $message }}</p>@enderror
                         </div>
                         <div class="space-y-2">
+                            <label for="email" class="ml-1 text-[10px] font-black uppercase tracking-widest text-stone-400">Email</label>
+                            <input id="email" name="email" type="email" value="{{ old('email', $user->email) }}" placeholder="you@example.com" autocomplete="email"
+                                class="w-full rounded-2xl border border-stone-100 bg-stone-50/50 px-5 py-4 text-sm font-medium text-stone-900 outline-none focus:bg-surface focus:border-stone-900 focus:ring-4 focus:ring-stone-900/5 transition-all">
+                            <p class="ml-1 text-[10px] font-medium text-stone-400">Needed to reset your password. Not shown on your profile.</p>
+                            @error('email')<p class="mt-2 text-xs font-bold text-rose-500">{{ $message }}</p>@enderror
+                        </div>
+                        <div class="space-y-2">
                             <label for="wa_number" class="ml-1 text-[10px] font-black uppercase tracking-widest text-stone-400">WhatsApp Number</label>
                             <input id="wa_number" name="wa_number" value="{{ old('wa_number', $user->wa_number) }}" placeholder="6281234567890"
-                                class="w-full rounded-2xl border border-stone-100 bg-stone-50/50 px-5 py-4 text-sm font-medium text-stone-900 outline-none focus:bg-white focus:border-stone-900 focus:ring-4 focus:ring-stone-900/5 transition-all">
+                                class="w-full rounded-2xl border border-stone-100 bg-stone-50/50 px-5 py-4 text-sm font-medium text-stone-900 outline-none focus:bg-surface focus:border-stone-900 focus:ring-4 focus:ring-stone-900/5 transition-all">
                             @error('wa_number')<p class="mt-2 text-xs font-bold text-rose-500">{{ $message }}</p>@enderror
                         </div>
                         <div class="space-y-2">
                             <label for="bio" class="ml-1 text-[10px] font-black uppercase tracking-widest text-stone-400">Bio</label>
                             <textarea id="bio" name="bio" rows="5"
-                                class="w-full rounded-2xl border border-stone-100 bg-stone-50/50 px-5 py-4 text-sm font-medium text-stone-900 outline-none focus:bg-white focus:border-stone-900 focus:ring-4 focus:ring-stone-900/5 transition-all resize-none"
+                                class="w-full rounded-2xl border border-stone-100 bg-stone-50/50 px-5 py-4 text-sm font-medium text-stone-900 outline-none focus:bg-surface focus:border-stone-900 focus:ring-4 focus:ring-stone-900/5 transition-all resize-none"
                                 placeholder="Tell us about yourself...">{{ old('bio', $user->bio) }}</textarea>
                             @error('bio')<p class="mt-2 text-xs font-bold text-rose-500">{{ $message }}</p>@enderror
                         </div>
@@ -98,7 +90,7 @@
                     <div class="space-y-6">
                         <div class="rounded-[2rem] border border-stone-100 bg-stone-50/50 p-8 text-center">
                             <div class="relative group mx-auto mb-6 w-40 h-40">
-                                <div id="avatar-preview-container" class="w-full h-full rounded-3xl overflow-hidden ring-4 ring-white shadow-xl bg-stone-200">
+                                <div id="avatar-preview-container" class="w-full h-full rounded-3xl overflow-hidden ring-4 ring-surface shadow-xl bg-stone-200">
                                     @if($user->profile_picture)
                                         <img id="profile-preview" src="{{ asset('storage/'.$user->profile_picture) }}" class="w-full h-full object-cover">
                                     @else
@@ -108,7 +100,7 @@
                                         <img id="profile-preview" src="" class="hidden w-full h-full object-cover">
                                     @endif
                                 </div>
-                                <div class="absolute inset-0 rounded-3xl bg-stone-900/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                                <div class="absolute inset-0 rounded-3xl bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
                                     <i data-lucide="camera" class="text-white w-8 h-8"></i>
                                 </div>
                             </div>

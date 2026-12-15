@@ -1,6 +1,7 @@
 <?php
 namespace App\Http\Controllers;
 use App\Models\User;
+use App\Support\HtmlSanitizer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -30,6 +31,13 @@ class ProfileController extends Controller
                 'max:255',
                 Rule::unique('users', 'username')->ignore($user->id),
             ],
+            'email' => [
+                'nullable',
+                'string',
+                'email',
+                'max:255',
+                Rule::unique('users', 'email')->ignore($user->id),
+            ],
             'profile_picture' => 'nullable|image|max:2048',
             'wa_number' => 'nullable|string|max:32',
             'bio' => 'nullable|string|max:500',
@@ -39,6 +47,9 @@ class ProfileController extends Controller
                 Storage::disk('public')->delete($user->profile_picture);
             }
             $validated['profile_picture'] = $request->file('profile_picture')->store('profile_pictures', 'public');
+        }
+        if (array_key_exists('email', $validated) && $validated['email'] !== null) {
+            $validated['email'] = strtolower($validated['email']);
         }
         $user->update($validated);
         return redirect()->route('profile.show', $user->id)
@@ -55,9 +66,14 @@ class ProfileController extends Controller
         abort_if((int) $id !== auth()->id(), 403);
         $user = User::findOrFail($id);
         $validated = $request->validate([
-            'terms_of_service' => 'nullable|string|max:2000',
+            // The rich-text editor sends HTML, so the limit is on the markup size.
+            'terms_of_service' => 'nullable|string|max:30000',
         ]);
-        $user->update($validated);
+        // Never trust HTML coming from the browser: whitelist-sanitise it before saving.
+        $clean = HtmlSanitizer::clean($validated['terms_of_service'] ?? '');
+        $user->update([
+            'terms_of_service' => HtmlSanitizer::isBlank($clean) ? null : $clean,
+        ]);
         return redirect()->route('profile.show', $user->id)
                          ->with('success', 'Terms of Service updated successfully.');
     }

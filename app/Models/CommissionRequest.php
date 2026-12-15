@@ -21,11 +21,13 @@ class CommissionRequest extends Model
         'accepted_tos',
         'status',
         'is_read',
+        'owner_read',
         'rejection_reason',
     ];
     protected $casts = [
         'accepted_tos' => 'boolean',
         'is_read' => 'boolean',
+        'owner_read' => 'boolean',
     ];
     public function commission()
     {

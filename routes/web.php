@@ -7,6 +7,7 @@ use App\Http\Controllers\LikeController;
 use App\Http\Controllers\CommentController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\CommissionController;
+use App\Http\Controllers\PasswordResetController;
 
 /*
 |--------------------------------------------------------------------------
@@ -23,6 +24,12 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [AuthController::class, 'login']);
     Route::get('/register', [AuthController::class, 'showRegisterForm'])->name('register');
     Route::post('/register', [AuthController::class, 'register']);
+
+    // Forgot / reset password
+    Route::get('/forgot-password', [PasswordResetController::class, 'showForgotForm'])->name('password.request');
+    Route::post('/forgot-password', [PasswordResetController::class, 'sendLink'])->middleware('throttle:5,1')->name('password.email');
+    Route::get('/reset-password/{token}', [PasswordResetController::class, 'showResetForm'])->name('password.reset');
+    Route::post('/reset-password', [PasswordResetController::class, 'reset'])->middleware('throttle:10,1')->name('password.update');
 });
 
 // ---------- Authenticated ----------
@@ -53,6 +60,7 @@ Route::middleware('auth')->group(function () {
 
     // Commission (layanan milik kreator)
     Route::get('/commission/inbox', [CommissionController::class, 'inbox'])->name('commission.inbox');
+    Route::put('/commission/inbox/mark-all-read', [CommissionController::class, 'markAllAsRead'])->name('commission.inbox.read-all');
     Route::post('/commission', [CommissionController::class, 'store'])->name('commission.store');
     Route::put('/commission/{id}', [CommissionController::class, 'update'])->name('commission.update');
     Route::delete('/commission/{id}', [CommissionController::class, 'destroy'])->name('commission.destroy');
